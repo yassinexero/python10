@@ -19,13 +19,14 @@ def power_validator(min_power: int) -> Callable:
     def decorator(func: Callable) -> Callable:
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
-            power = None
-            for arg in args:
-                if isinstance(arg, int):
-                    power = arg
-                    break
-            if power is None or power < min_power:
+            if "power" in kwargs:
+                power = kwargs["power"]
+            else:
+                power = args[0] if isinstance(args[0], int) else args[-1]
+
+            if power < min_power:
                 return "Insufficient power for this spell"
+
             return func(*args, **kwargs)
         return wrapper
     return decorator
@@ -39,10 +40,11 @@ def retry_spell(max_attempts: int) -> Callable:
                 try:
                     return func(*args, **kwargs)
                 except Exception:
-                    print(
-                        f"Spell failed, retrying... "
-                        f"(attempt {attempt}/{max_attempts})"
-                    )
+                    if attempt < max_attempts:
+                        print(
+                            f"Spell failed, retrying... "
+                            f"(attempt {attempt}/{max_attempts})"
+                        )
             return (
                 f"Spell casting failed after {max_attempts} attempts"
             )
@@ -66,11 +68,11 @@ def main() -> None:
     print("Testing spell timer...")
 
     @spell_timer
-    def fireball_cast() -> str:
+    def fireball() -> str:
         time.sleep(0.1)
         return "Fireball cast!"
 
-    result = fireball_cast()
+    result = fireball()
     print(f"Result: {result}")
 
     print("\nTesting retrying spell...")
